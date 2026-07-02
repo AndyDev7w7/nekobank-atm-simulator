@@ -1,1 +1,1 @@
-# Routes package
+"""API routes for NekoBank ATM."""

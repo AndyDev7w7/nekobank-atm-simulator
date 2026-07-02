@@ -1,51 +1,47 @@
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from backend.main import app
-from backend.database import get_db, Base
-from backend.models import Account
-from backend.security import get_password_hash
 
-SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
 
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
-)
-TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+TEST_DB_PATH = PROJECT_ROOT / "backend" / "data" / "test_nekobank.db"
 
-@pytest.fixture(scope="session")
-def db_engine():
-    Base.metadata.create_all(bind=engine)
-    yield engine
-    Base.metadata.drop_all(bind=engine)
+sys.path.insert(0, str(PROJECT_ROOT))
+os.environ["NEKOBANK_DB_PATH"] = str(TEST_DB_PATH)
 
-@pytest.fixture(scope="function")
-def db_session(db_engine):
-    connection = db_engine.connect()
-    transaction = connection.begin()
-    session = TestingSessionLocal(bind=connection)
-    
-    # Seed data
-    acc1 = Account(account_number="100001", owner_name="Test User 1", pin_hash=get_password_hash("1234"), balance=2500000.0)
-    acc2 = Account(account_number="100002", owner_name="Test User 2", pin_hash=get_password_hash("2222"), balance=900000.0)
-    session.add(acc1)
-    session.add(acc2)
-    session.commit()
-    
-    yield session
-    
-    session.close()
-    transaction.rollback()
-    connection.close()
+from backend.database import init_db  # noqa: E402
+from backend.main import app  # noqa: E402
+from backend.routes.auth import SESSIONS  # noqa: E402
+from backend.seed import seed_demo_accounts  # noqa: E402
 
-@pytest.fixture(scope="function")
-def client(db_session):
-    def override_get_db():
-        try:
-            yield db_session
-        finally:
-            pass
-    app.dependency_overrides[get_db] = override_get_db
-    yield TestClient(app)
-    del app.dependency_overrides[get_db]
+
+@pytest.fixture()
+def client():
+    if TEST_DB_PATH.exists():
+        TEST_DB_PATH.unlink()
+    SESSIONS.clear()
+    init_db()
+    seed_demo_accounts()
+    with TestClient(app) as test_client:
+        yield test_client
+    SESSIONS.clear()
+    if TEST_DB_PATH.exists():
+        TEST_DB_PATH.unlink(missing_ok=True)
+
+
+def login(client, account_number: str = "100001", pin: str = "1234") -> str:
+    response = client.post(
+        "/api/auth/login",
+        json={"account_number": account_number, "pin": pin},
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["token"]
+
+
+def auth_headers(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}

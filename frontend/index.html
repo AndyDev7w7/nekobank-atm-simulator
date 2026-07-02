@@ -1,162 +1,302 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>NekoBank ATM</title>
-    <link rel="stylesheet" href="/static/styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
-</head>
-<body>
-    <div id="app">
-        <!-- Error Notification -->
-        <div id="notification" class="hidden"></div>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="ambient-grid" aria-hidden="true"></div>
 
-        <!-- Login View -->
-        <div id="login-view" class="view active">
-            <div class="card login-card">
-                <div class="logo">
-                    <span class="neko">Neko</span><span class="bank">Bank</span>
-                </div>
-                <p class="subtitle">Bienvenido a NekoBank. Saldo protegido por Fetuccini Security.</p>
-                <form id="login-form">
-                    <div class="input-group">
-                        <label for="account-number">Número de Cuenta</label>
-                        <input type="text" id="account-number" required placeholder="Ej: 100001">
-                    </div>
-                    <div class="input-group">
-                        <label for="pin">PIN</label>
-                        <input type="password" id="pin" required placeholder="****" maxlength="4">
-                    </div>
-                    <button type="submit" class="btn primary">Ingresar</button>
-                </form>
-            </div>
+    <header class="brand-strip">
+      <div class="brand-lockup">
+        <span class="brand-mark" aria-hidden="true">N</span>
+        <div>
+          <strong>NekoBank ATM</strong>
+          <span>Local demo banking simulator</span>
+        </div>
+      </div>
+      <span class="security-chip">Fetuccini Security</span>
+    </header>
+
+    <main id="login-view" class="auth-layout">
+      <section class="auth-copy">
+        <p class="eyebrow">FastAPI + SQLite + Vanilla JS</p>
+        <h1>NekoBank ATM</h1>
+        <p class="lead">
+          Simulador bancario local con persistencia real, operaciones verificables y
+          una interfaz pensada para portafolio.
+        </p>
+        <div class="system-readout" aria-label="Estado del sistema">
+          <span>SQLite local</span>
+          <span>PIN hasheado</span>
+          <span>Sin API keys</span>
+        </div>
+      </section>
+
+      <section class="login-panel" aria-labelledby="login-title">
+        <div class="panel-heading">
+          <p class="eyebrow">Acceso demo</p>
+          <h2 id="login-title">Bienvenido a NekoBank.</h2>
         </div>
 
-        <!-- Dashboard View -->
-        <div id="dashboard-view" class="view hidden">
-            <header class="header">
-                <div class="logo">
-                    <span class="neko">Neko</span><span class="bank">Bank</span>
-                </div>
-                <div class="user-info">
-                    <span id="user-name">Usuario</span>
-                    <button id="logout-btn" class="btn outline small">Salir</button>
-                </div>
-            </header>
+        <form id="login-form" class="stacked-form">
+          <label>
+            Numero de cuenta
+            <input
+              id="account-number"
+              name="account_number"
+              inputmode="numeric"
+              autocomplete="username"
+              placeholder="100001"
+              required
+            />
+          </label>
 
-            <div class="dashboard-content">
-                <div class="card balance-card">
-                    <h2>Saldo Disponible</h2>
-                    <div class="balance-amount" id="balance-amount">$0.00</div>
-                    <div class="account-badge">Cuenta: <span id="account-badge-number"></span></div>
-                </div>
+          <label>
+            PIN
+            <input
+              id="pin"
+              name="pin"
+              type="password"
+              inputmode="numeric"
+              autocomplete="current-password"
+              placeholder="1234"
+              required
+            />
+          </label>
 
-                <div class="actions-grid">
-                    <button class="action-btn" onclick="app.showView('deposit-view')">
-                        <span class="icon">↓</span> Depositar
-                    </button>
-                    <button class="action-btn" onclick="app.showView('withdraw-view')">
-                        <span class="icon">↑</span> Retirar
-                    </button>
-                    <button class="action-btn" onclick="app.showView('transfer-view')">
-                        <span class="icon">⇄</span> Transferir
-                    </button>
-                    <button class="action-btn" onclick="app.showView('history-view'); app.loadHistory();">
-                        <span class="icon">≡</span> Historial
-                    </button>
-                </div>
-            </div>
+          <button class="primary-action" type="submit">
+            <span aria-hidden="true">-></span>
+            Entrar
+          </button>
+        </form>
+
+        <div id="login-alert" class="alert hidden" role="alert"></div>
+
+        <details class="demo-accounts">
+          <summary>Cuentas demo</summary>
+          <ul>
+            <li><strong>100001</strong> / PIN 1234 - Aiden Dor</li>
+            <li><strong>100002</strong> / PIN 2222 - Fetuccini Guardian</li>
+            <li><strong>100003</strong> / PIN 3333 - Polar Sentinel</li>
+            <li><strong>100004</strong> / PIN 4444 - Aiko System</li>
+          </ul>
+        </details>
+      </section>
+    </main>
+
+    <main id="app-view" class="app-layout hidden">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <span class="brand-mark small" aria-hidden="true">N</span>
+          <div>
+            <strong>NekoBank</strong>
+            <span id="sidebar-account">Cuenta activa</span>
+          </div>
         </div>
 
-        <!-- Deposit View -->
-        <div id="deposit-view" class="view hidden">
-            <header class="header">
-                <button class="btn back" onclick="app.showView('dashboard-view')">← Volver</button>
-                <h2>Depositar</h2>
-                <div></div>
-            </header>
-            <div class="card form-card">
-                <form id="deposit-form">
-                    <div class="input-group">
-                        <label for="deposit-amount">Monto a depositar</label>
-                        <input type="number" id="deposit-amount" min="1" step="0.01" required>
-                    </div>
-                    <button type="submit" class="btn primary full-width">Confirmar Depósito</button>
-                </form>
-            </div>
-        </div>
+        <nav class="nav-list" aria-label="Secciones de cajero">
+          <button class="nav-button active" data-view="dashboard" type="button">
+            <span aria-hidden="true">⌂</span>
+            Dashboard
+          </button>
+          <button class="nav-button" data-view="balance" type="button">
+            <span aria-hidden="true">$</span>
+            Saldo
+          </button>
+          <button class="nav-button" data-view="deposit" type="button">
+            <span aria-hidden="true">+</span>
+            Depositar
+          </button>
+          <button class="nav-button" data-view="withdraw" type="button">
+            <span aria-hidden="true">-</span>
+            Retirar
+          </button>
+          <button class="nav-button" data-view="transfer" type="button">
+            <span aria-hidden="true">↗</span>
+            Transferir
+          </button>
+          <button class="nav-button" data-view="history" type="button">
+            <span aria-hidden="true">≡</span>
+            Historial
+          </button>
+          <button class="nav-button" data-view="receipt" type="button">
+            <span aria-hidden="true">#</span>
+            Recibo
+          </button>
+        </nav>
+      </aside>
 
-        <!-- Withdraw View -->
-        <div id="withdraw-view" class="view hidden">
-            <header class="header">
-                <button class="btn back" onclick="app.showView('dashboard-view')">← Volver</button>
-                <h2>Retirar</h2>
-                <div></div>
-            </header>
-            <div class="card form-card">
-                <form id="withdraw-form">
-                    <div class="input-group">
-                        <label for="withdraw-amount">Monto a retirar</label>
-                        <input type="number" id="withdraw-amount" min="1" step="0.01" required>
-                    </div>
-                    <button type="submit" class="btn primary full-width">Confirmar Retiro</button>
-                </form>
-            </div>
-        </div>
+      <section class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Sesion demo educativa</p>
+            <h2 id="welcome-name">Dashboard</h2>
+          </div>
+          <button id="logout-button" class="ghost-action" type="button">Cerrar sesion</button>
+        </header>
 
-        <!-- Transfer View -->
-        <div id="transfer-view" class="view hidden">
-            <header class="header">
-                <button class="btn back" onclick="app.showView('dashboard-view')">← Volver</button>
-                <h2>Transferir</h2>
-                <div></div>
-            </header>
-            <div class="card form-card">
-                <form id="transfer-form">
-                    <div class="input-group">
-                        <label for="transfer-target">Cuenta Destino</label>
-                        <input type="text" id="transfer-target" required>
-                    </div>
-                    <div class="input-group">
-                        <label for="transfer-amount">Monto a transferir</label>
-                        <input type="number" id="transfer-amount" min="1" step="0.01" required>
-                    </div>
-                    <button type="submit" class="btn primary full-width">Confirmar Transferencia</button>
-                </form>
-            </div>
-        </div>
+        <div id="global-alert" class="alert hidden" role="alert"></div>
 
-        <!-- History View -->
-        <div id="history-view" class="view hidden">
-            <header class="header">
-                <button class="btn back" onclick="app.showView('dashboard-view')">← Volver</button>
-                <h2>Historial de Movimientos</h2>
-                <div></div>
-            </header>
-            <div class="card history-card">
-                <div id="history-list" class="history-list">
-                    <!-- Loaded dynamically -->
-                </div>
+        <section id="dashboard-panel" class="view-panel active">
+          <div class="account-summary">
+            <div>
+              <span class="summary-label">Saldo actual</span>
+              <strong id="dashboard-balance">$0</strong>
             </div>
-        </div>
+            <div>
+              <span class="summary-label">Cuenta</span>
+              <strong id="dashboard-account">--</strong>
+            </div>
+            <div>
+              <span class="summary-label">Estado</span>
+              <strong id="dashboard-status">Activa</strong>
+            </div>
+          </div>
 
-        <!-- Receipt View -->
-        <div id="receipt-view" class="view hidden">
-            <header class="header">
-                <button class="btn back" onclick="app.showView('dashboard-view')">← Inicio</button>
-                <h2>Recibo</h2>
-                <div></div>
-            </header>
-            <div class="card receipt-card">
-                <div class="receipt-header">Transacción Completada. Polar está vigilando.</div>
-                <div id="receipt-details" class="receipt-details">
-                    <!-- dynamically -->
-                </div>
-                <button class="btn secondary full-width" onclick="window.print()">Imprimir Recibo</button>
+          <div class="quick-actions">
+            <button class="action-tile" data-view="deposit" type="button">
+              <span aria-hidden="true">+</span>
+              Depositar
+            </button>
+            <button class="action-tile" data-view="withdraw" type="button">
+              <span aria-hidden="true">-</span>
+              Retirar
+            </button>
+            <button class="action-tile" data-view="transfer" type="button">
+              <span aria-hidden="true">↗</span>
+              Transferir
+            </button>
+          </div>
+
+          <section class="tool-panel">
+            <div class="panel-heading compact">
+              <h3>Ultimos movimientos</h3>
+              <button class="text-action" data-view="history" type="button">Ver historial</button>
             </div>
-        </div>
-    </div>
+            <div id="recent-transactions" class="transaction-list empty-state">
+              Sin movimientos todavia.
+            </div>
+          </section>
+        </section>
+
+        <section id="balance-panel" class="view-panel">
+          <section class="tool-panel">
+            <p class="eyebrow">Consulta de saldo</p>
+            <h3 id="balance-owner">Cuenta activa</h3>
+            <p class="balance-display" id="balance-value">$0</p>
+            <p class="muted-copy">Saldo protegido por Fetuccini Security.</p>
+            <button id="refresh-balance" class="secondary-action" type="button">Actualizar saldo</button>
+          </section>
+        </section>
+
+        <section id="deposit-panel" class="view-panel">
+          <section class="tool-panel">
+            <p class="eyebrow">Deposito</p>
+            <h3>Agregar fondos</h3>
+            <form id="deposit-form" class="stacked-form operation-form">
+              <label>
+                Monto
+                <input name="amount" type="number" min="1" step="1" placeholder="100000" required />
+              </label>
+              <label>
+                Descripcion opcional
+                <input name="description" maxlength="160" placeholder="Deposito de prueba" />
+              </label>
+              <button class="primary-action" type="submit">Depositar</button>
+            </form>
+          </section>
+        </section>
+
+        <section id="withdraw-panel" class="view-panel">
+          <section class="tool-panel">
+            <p class="eyebrow">Retiro</p>
+            <h3>Retirar fondos</h3>
+            <form id="withdraw-form" class="stacked-form operation-form">
+              <label>
+                Monto
+                <input name="amount" type="number" min="1" step="1" placeholder="50000" required />
+              </label>
+              <label>
+                Descripcion opcional
+                <input name="description" maxlength="160" placeholder="Retiro ATM" />
+              </label>
+              <button class="primary-action danger" type="submit">Retirar</button>
+            </form>
+          </section>
+        </section>
+
+        <section id="transfer-panel" class="view-panel">
+          <section class="tool-panel">
+            <p class="eyebrow">Transferencia</p>
+            <h3>Enviar a otra cuenta</h3>
+            <form id="transfer-form" class="stacked-form operation-form">
+              <label>
+                Cuenta destino
+                <input name="target_account_number" inputmode="numeric" placeholder="100002" required />
+              </label>
+              <label>
+                Monto
+                <input name="amount" type="number" min="1" step="1" placeholder="75000" required />
+              </label>
+              <label>
+                Descripcion opcional
+                <input name="description" maxlength="160" placeholder="Transferencia demo" />
+              </label>
+              <button class="primary-action" type="submit">Transferir</button>
+            </form>
+          </section>
+        </section>
+
+        <section id="history-panel" class="view-panel">
+          <section class="tool-panel wide">
+            <div class="panel-heading compact">
+              <div>
+                <p class="eyebrow">Historial</p>
+                <h3>Movimientos registrados</h3>
+              </div>
+              <button id="refresh-history" class="secondary-action" type="button">Actualizar</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tipo</th>
+                    <th>Monto</th>
+                    <th>Saldo anterior</th>
+                    <th>Saldo nuevo</th>
+                    <th>Fecha</th>
+                    <th>Recibo</th>
+                  </tr>
+                </thead>
+                <tbody id="history-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section id="receipt-panel" class="view-panel">
+          <section class="tool-panel receipt-panel">
+            <div class="panel-heading compact">
+              <div>
+                <p class="eyebrow">Recibo</p>
+                <h3>Comprobante de transaccion</h3>
+              </div>
+              <div class="receipt-actions">
+                <button id="print-receipt" class="secondary-action" type="button">Imprimir</button>
+                <button id="download-receipt" class="secondary-action" type="button">Guardar TXT</button>
+              </div>
+            </div>
+            <div id="receipt-content" class="receipt-content empty-state">
+              Aun no hay un recibo seleccionado.
+            </div>
+          </section>
+        </section>
+      </section>
+    </main>
+
     <script src="/static/app.js"></script>
-</body>
+  </body>
 </html>

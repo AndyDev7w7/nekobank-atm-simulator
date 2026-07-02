@@ -1,37 +1,43 @@
-def test_deposit_valid(client):
-    response = client.post("/api/deposit", json={"amount": 50000}, headers={"Authorization": "Bearer token_100001"})
-    assert response.status_code == 200
-    assert response.json()["new_balance"] == 2550000.0
-    assert response.json()["type"] == "deposit"
+from __future__ import annotations
 
-def test_deposit_invalid(client):
-    response = client.post("/api/deposit", json={"amount": -100}, headers={"Authorization": "Bearer token_100001"})
-    assert response.status_code == 422 # Pydantic validation
+from tests.conftest import auth_headers, login
 
-def test_withdraw_valid(client):
-    response = client.post("/api/withdraw", json={"amount": 100000}, headers={"Authorization": "Bearer token_100001"})
-    assert response.status_code == 200
-    assert response.json()["new_balance"] == 2400000.0
 
-def test_withdraw_insufficient_funds(client):
-    response = client.post("/api/withdraw", json={"amount": 99999999}, headers={"Authorization": "Bearer token_100001"})
-    assert response.status_code == 400
-    assert "Insufficient funds" in response.json()["detail"]
+def test_history_updates_after_operation(client):
+    token = login(client)
 
-def test_transfer_valid(client):
-    response = client.post("/api/transfer", json={"amount": 500000, "target_account_number": "100002"}, headers={"Authorization": "Bearer token_100001"})
-    assert response.status_code == 200
-    assert response.json()["new_balance"] == 2000000.0
+    deposit_response = client.post(
+        "/api/deposit",
+        headers=auth_headers(token),
+        json={"amount": 100000, "description": "Historial pytest"},
+    )
+    assert deposit_response.status_code == 200
 
-def test_transfer_non_existent(client):
-    response = client.post("/api/transfer", json={"amount": 500000, "target_account_number": "999999"}, headers={"Authorization": "Bearer token_100001"})
-    assert response.status_code == 404
+    history_response = client.get("/api/transactions", headers=auth_headers(token))
+    assert history_response.status_code == 200
+    transactions = history_response.json()["transactions"]
 
-def test_transaction_history(client):
-    # Deposit first
-    client.post("/api/deposit", json={"amount": 50000}, headers={"Authorization": "Bearer token_100001"})
-    # Get history
-    response = client.get("/api/transactions", headers={"Authorization": "Bearer token_100001"})
-    assert response.status_code == 200
-    assert len(response.json()) > 0
-    assert response.json()[0]["type"] == "deposit"
+    assert len(transactions) == 1
+    assert transactions[0]["type"] == "deposit"
+    assert transactions[0]["amount"] == 100000
+
+
+def test_receipt_can_be_opened_from_transaction_id(client):
+    token = login(client)
+    deposit_response = client.post(
+        "/api/deposit",
+        headers=auth_headers(token),
+        json={"amount": 12345},
+    )
+    transaction_id = deposit_response.json()["receipt"]["transaction_id"]
+
+    receipt_response = client.get(
+        f"/api/receipt/{transaction_id}",
+        headers=auth_headers(token),
+    )
+
+    assert receipt_response.status_code == 200
+    receipt = receipt_response.json()["receipt"]
+    assert receipt["transaction_id"] == transaction_id
+    assert receipt["amount"] == 12345
+    assert receipt["source_account"] == "100001"

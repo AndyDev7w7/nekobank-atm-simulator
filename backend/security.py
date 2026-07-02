@@ -1,23 +1,41 @@
-import bcrypt
-from fastapi import HTTPException, Security
-from fastapi.security import APIKeyHeader
+from __future__ import annotations
 
-def get_password_hash(password: str) -> str:
-    pwd_bytes = password.encode('utf-8')
-    salt = bcrypt.gensalt()
-    hashed_password = bcrypt.hashpw(password=pwd_bytes, salt=salt)
-    return hashed_password.decode('utf-8')
+import hashlib
+import hmac
+import secrets
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    password_byte_enc = plain_password.encode('utf-8')
-    hashed_password_byte_enc = hashed_password.encode('utf-8')
-    return bcrypt.checkpw(password_byte_enc, hashed_password_byte_enc)
 
-# Demo token security based on simple token format: "token_{account_number}"
-api_key_header = APIKeyHeader(name="Authorization", auto_error=False)
+PBKDF2_ALGORITHM = "pbkdf2_sha256"
+PBKDF2_ITERATIONS = 260_000
+SALT_BYTES = 16
 
-def get_current_account_number(token: str = Security(api_key_header)) -> str:
-    if not token or not token.startswith("Bearer token_"):
-        raise HTTPException(status_code=401, detail="Invalid or missing authentication token")
-    account_number = token.replace("Bearer token_", "")
-    return account_number
+
+def hash_pin(pin: str) -> str:
+    salt = secrets.token_hex(SALT_BYTES)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        pin.encode("utf-8"),
+        salt.encode("utf-8"),
+        PBKDF2_ITERATIONS,
+    ).hex()
+    return f"{PBKDF2_ALGORITHM}${PBKDF2_ITERATIONS}${salt}${digest}"
+
+
+def verify_pin(pin: str, encoded: str) -> bool:
+    try:
+        algorithm, iterations_text, salt, expected = encoded.split("$", 3)
+        if algorithm != PBKDF2_ALGORITHM:
+            return False
+        digest = hashlib.pbkdf2_hmac(
+            "sha256",
+            pin.encode("utf-8"),
+            salt.encode("utf-8"),
+            int(iterations_text),
+        ).hex()
+        return hmac.compare_digest(digest, expected)
+    except (ValueError, TypeError):
+        return False
+
+
+def generate_session_token() -> str:
+    return secrets.token_urlsafe(32)

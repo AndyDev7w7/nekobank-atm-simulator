@@ -1,50 +1,50 @@
-from backend.database import SessionLocal
-from backend.models import Account
-from backend.security import get_password_hash
+from __future__ import annotations
+
+from backend.database import get_connection
+from backend.security import hash_pin
+
 
 DEMO_ACCOUNTS = [
-    {
-        "account_number": "100001",
-        "owner_name": "Aiden Dor",
-        "pin": "1234",
-        "balance": 2500000.0
-    },
-    {
-        "account_number": "100002",
-        "owner_name": "Fetuccini Guardian",
-        "pin": "2222",
-        "balance": 900000.0
-    },
-    {
-        "account_number": "100003",
-        "owner_name": "Polar Sentinel",
-        "pin": "3333",
-        "balance": 1200000.0
-    },
-    {
-        "account_number": "100004",
-        "owner_name": "Aiko System",
-        "pin": "4444",
-        "balance": 5000000.0
-    }
+    ("100001", "Aiden Dor", "1234", 2_500_000),
+    ("100002", "Fetuccini Guardian", "2222", 900_000),
+    ("100003", "Polar Sentinel", "3333", 1_200_000),
+    ("100004", "Aiko System", "4444", 5_000_000),
 ]
 
-def seed_data():
-    db = SessionLocal()
-    try:
-        for acc_data in DEMO_ACCOUNTS:
-            existing_account = db.query(Account).filter(Account.account_number == acc_data["account_number"]).first()
-            if not existing_account:
-                new_account = Account(
-                    account_number=acc_data["account_number"],
-                    owner_name=acc_data["owner_name"],
-                    pin_hash=get_password_hash(acc_data["pin"]),
-                    balance=acc_data["balance"]
+
+def seed_demo_accounts() -> None:
+    """Create demo accounts only when missing.
+
+    This seed is intentionally idempotent: it does not duplicate accounts,
+    reset balances, unblock accounts, or remove transaction history.
+    """
+    with get_connection() as conn:
+        for account_number, owner_name, pin, balance in DEMO_ACCOUNTS:
+            existing = conn.execute(
+                "SELECT id FROM accounts WHERE account_number = ?",
+                (account_number,),
+            ).fetchone()
+            if existing:
+                continue
+
+            conn.execute(
+                """
+                INSERT INTO accounts (
+                    account_number,
+                    owner_name,
+                    pin_hash,
+                    balance,
+                    failed_attempts,
+                    is_blocked,
+                    daily_withdraw_limit
                 )
-                db.add(new_account)
-        db.commit()
-    except Exception as e:
-        print(f"Error seeding data: {e}")
-        db.rollback()
-    finally:
-        db.close()
+                VALUES (?, ?, ?, ?, 0, 0, ?)
+                """,
+                (
+                    account_number,
+                    owner_name,
+                    hash_pin(pin),
+                    balance,
+                    2_000_000,
+                ),
+            )

@@ -1,1 +1,1 @@
-# Services package
+"""Service layer for NekoBank ATM."""

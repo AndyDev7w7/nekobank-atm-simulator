@@ -1,1 +1,1 @@
-# Backend module
+"""NekoBank ATM backend package."""

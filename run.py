@@ -1,25 +1,32 @@
-import uvicorn
+from __future__ import annotations
+
 import os
-import sys
+from pathlib import Path
 
-# Ensure backend can be imported
-sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
+import uvicorn
 
-from backend.database import engine, Base
-from backend.seed import seed_data
+from backend.database import get_db_path, init_db
+from backend.seed import seed_demo_accounts
 
-def init_db():
-    print("Initialize database...")
-    Base.metadata.create_all(bind=engine)
-    print("Database initialized.")
-    print("Running seed data...")
-    seed_data()
-    print("Seed data finished.")
+
+HOST = "127.0.0.1"
+PORT = int(os.getenv("PORT", "8000"))
+
+
+def main() -> None:
+    init_db()
+    seed_demo_accounts()
+
+    db_path = get_db_path()
+    frontend_url = f"http://{HOST}:{PORT}"
+
+    print("NekoBank ATM Simulator")
+    print(f"SQLite database: {db_path}")
+    print(f"Open the app:    {frontend_url}")
+    print("Press CTRL+C to stop the server.")
+
+    uvicorn.run("backend.main:app", host=HOST, port=PORT, reload=False)
+
 
 if __name__ == "__main__":
-    init_db()
-    print("=" * 50)
-    print("NekoBank ATM Simulator is starting...")
-    print("Access the frontend at: http://127.0.0.1:8000")
-    print("=" * 50)
-    uvicorn.run("backend.main:app", host="127.0.0.1", port=8000, reload=True)
+    main()
