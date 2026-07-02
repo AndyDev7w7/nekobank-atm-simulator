@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NekoBank ATM</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="app">
+        <!-- Error Notification -->
+        <div id="notification" class="hidden"></div>
+
+        <!-- Login View -->
+        <div id="login-view" class="view active">
+            <div class="card login-card">
+                <div class="logo">
+                    <span class="neko">Neko</span><span class="bank">Bank</span>
+                </div>
+                <p class="subtitle">Bienvenido a NekoBank. Saldo protegido por Fetuccini Security.</p>
+                <form id="login-form">
+                    <div class="input-group">
+                        <label for="account-number">Número de Cuenta</label>
+                        <input type="text" id="account-number" required placeholder="Ej: 100001">
+                    </div>
+                    <div class="input-group">
+                        <label for="pin">PIN</label>
+                        <input type="password" id="pin" required placeholder="****" maxlength="4">
+                    </div>
+                    <button type="submit" class="btn primary">Ingresar</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Dashboard View -->
+        <div id="dashboard-view" class="view hidden">
+            <header class="header">
+                <div class="logo">
+                    <span class="neko">Neko</span><span class="bank">Bank</span>
+                </div>
+                <div class="user-info">
+                    <span id="user-name">Usuario</span>
+                    <button id="logout-btn" class="btn outline small">Salir</button>
+                </div>
+            </header>
+
+            <div class="dashboard-content">
+                <div class="card balance-card">
+                    <h2>Saldo Disponible</h2>
+                    <div class="balance-amount" id="balance-amount">$0.00</div>
+                    <div class="account-badge">Cuenta: <span id="account-badge-number"></span></div>
+                </div>
+
+                <div class="actions-grid">
+                    <button class="action-btn" onclick="app.showView('deposit-view')">
+                        <span class="icon">↓</span> Depositar
+                    </button>
+                    <button class="action-btn" onclick="app.showView('withdraw-view')">
+                        <span class="icon">↑</span> Retirar
+                    </button>
+                    <button class="action-btn" onclick="app.showView('transfer-view')">
+                        <span class="icon">⇄</span> Transferir
+                    </button>
+                    <button class="action-btn" onclick="app.showView('history-view'); app.loadHistory();">
+                        <span class="icon">≡</span> Historial
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Deposit View -->
+        <div id="deposit-view" class="view hidden">
+            <header class="header">
+                <button class="btn back" onclick="app.showView('dashboard-view')">← Volver</button>
+                <h2>Depositar</h2>
+                <div></div>
+            </header>
+            <div class="card form-card">
+                <form id="deposit-form">
+                    <div class="input-group">
+                        <label for="deposit-amount">Monto a depositar</label>
+                        <input type="number" id="deposit-amount" min="1" step="0.01" required>
+                    </div>
+                    <button type="submit" class="btn primary full-width">Confirmar Depósito</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Withdraw View -->
+        <div id="withdraw-view" class="view hidden">
+            <header class="header">
+                <button class="btn back" onclick="app.showView('dashboard-view')">← Volver</button>
+                <h2>Retirar</h2>
+                <div></div>
+            </header>
+            <div class="card form-card">
+                <form id="withdraw-form">
+                    <div class="input-group">
+                        <label for="withdraw-amount">Monto a retirar</label>
+                        <input type="number" id="withdraw-amount" min="1" step="0.01" required>
+                    </div>
+                    <button type="submit" class="btn primary full-width">Confirmar Retiro</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Transfer View -->
+        <div id="transfer-view" class="view hidden">
+            <header class="header">
+                <button class="btn back" onclick="app.showView('dashboard-view')">← Volver</button>
+                <h2>Transferir</h2>
+                <div></div>
+            </header>
+            <div class="card form-card">
+                <form id="transfer-form">
+                    <div class="input-group">
+                        <label for="transfer-target">Cuenta Destino</label>
+                        <input type="text" id="transfer-target" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="transfer-amount">Monto a transferir</label>
+                        <input type="number" id="transfer-amount" min="1" step="0.01" required>
+                    </div>
+                    <button type="submit" class="btn primary full-width">Confirmar Transferencia</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- History View -->
+        <div id="history-view" class="view hidden">
+            <header class="header">
+                <button class="btn back" onclick="app.showView('dashboard-view')">← Volver</button>
+                <h2>Historial de Movimientos</h2>
+                <div></div>
+            </header>
+            <div class="card history-card">
+                <div id="history-list" class="history-list">
+                    <!-- Loaded dynamically -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Receipt View -->
+        <div id="receipt-view" class="view hidden">
+            <header class="header">
+                <button class="btn back" onclick="app.showView('dashboard-view')">← Inicio</button>
+                <h2>Recibo</h2>
+                <div></div>
+            </header>
+            <div class="card receipt-card">
+                <div class="receipt-header">Transacción Completada. Polar está vigilando.</div>
+                <div id="receipt-details" class="receipt-details">
+                    <!-- dynamically -->
+                </div>
+                <button class="btn secondary full-width" onclick="window.print()">Imprimir Recibo</button>
+            </div>
+        </div>
+    </div>
+    <script src="/static/app.js"></script>
+</body>
+</html>
